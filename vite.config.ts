@@ -21,6 +21,9 @@ if (!process.env.VITE_SUPABASE_PUBLISHABLE_KEY) {
 }
 
 export default defineConfig({
+  // Outside the Lovable sandbox, opt into the production Node entry for VPS hosting.
+  // The sandbox pins its own Worker target independently of this option.
+  nitro: process.env.DEPLOY_TARGET === "vps" ? { preset: "node-server" } : undefined,
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
