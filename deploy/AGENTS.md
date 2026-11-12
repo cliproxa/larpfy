@@ -1,0 +1,3 @@
+- VPS hosting uses the opt-in Nitro Node production entry behind Nginx and a restricted systemd user, preserving the sandbox hosting target.
+- Never expose secret files, source folders or private APKs through Nginx; runtime credentials stay outside the served tree.
+- Switch domain DNS only after the production process and public pages are verified; enable HTTPS before authentication or real payments.
