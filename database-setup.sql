@@ -372,7 +372,7 @@ create policy "read own clicks" on public.referral_clicks for select to authenti
 create policy "read own referrals" on public.referrals for select to authenticated using ((affiliate_user_id = auth.uid()) or public.has_role(auth.uid(), 'admin'));
 create policy "admins update referrals" on public.referrals for update to authenticated using (public.has_role(auth.uid(), 'admin')) with check (public.has_role(auth.uid(), 'admin'));
 
-create policy "content public" on public.site_content for select using true;
+create policy "published site content" on public.site_content for select to anon, authenticated using (key in ('hero', 'faq', 'announcement', 'affiliate'));
 create policy "admins manage content" on public.site_content for all to authenticated using (public.has_role(auth.uid(), 'admin')) with check (public.has_role(auth.uid(), 'admin'));
 
 create policy "admins read visits" on public.site_visits for select to authenticated using (public.has_role(auth.uid(), 'admin'));
@@ -680,3 +680,15 @@ $$;
 REVOKE ALL ON FUNCTION public.lifetime_availability() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.lifetime_availability() TO anon,authenticated;
 COMMENT ON FUNCTION public.reserve_lifetime_order(text,text) IS 'Only the creating transaction receives invoice_claim=true; retries never claim invoice creation again. Issued invoices retain their stock for safe late settlement.';
+
+-- Private media is not bucket-wide public. Only explicitly published demo assets
+-- can be signed by visitors; uploaders and administrators can preview private files.
+DROP POLICY IF EXISTS "media public read" ON storage.objects;
+CREATE POLICY "media owner or admin read" ON storage.objects FOR SELECT TO authenticated
+USING (bucket_id = 'media' AND ((SELECT auth.uid()) IS NOT NULL)
+  AND (owner_id = (SELECT auth.uid()::text) OR public.has_role((SELECT auth.uid()), 'admin')));
+CREATE POLICY "published demo media read" ON storage.objects FOR SELECT TO anon, authenticated
+USING (bucket_id = 'media' AND EXISTS (
+  SELECT 1 FROM public.demo_videos AS video WHERE video.published = true
+    AND (video.video_url = storage.objects.name OR video.thumbnail_url = storage.objects.name)
+));
